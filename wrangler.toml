@@ -16,7 +16,7 @@ SESSION_MAX_AGE_MS = "604800000"
 # output of `npx wrangler d1 info career-dashboard`, commit, push. Then apply migrations remotely:
 # `npx wrangler d1 migrations apply career-dashboard --remote`.
 [[d1_databases]]
-binding = "career_dashboard"
+binding = "DB"
 database_name = "career-dashboard"
 database_id = "f65587fc-b51f-4e60-a974-9952bf697ea4"
 migrations_dir = "migrations"
