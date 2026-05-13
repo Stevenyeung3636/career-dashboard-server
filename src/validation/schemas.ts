@@ -20,10 +20,25 @@ export const registerBodySchema = z.object({
   displayName: z.string().trim().min(1).max(200).optional(),
 });
 
-export const loginBodySchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1),
-});
+/** Accepts `{ email, password }` or `{ username, password }` (username treated as login id email). Ignores stray keys. */
+export const loginBodySchema = z.preprocess(
+  (data: unknown) => {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+    const o = data as Record<string, unknown>;
+    const fromEmail =
+      typeof o.email === "string" && o.email.trim().length > 0 ? o.email.trim() : undefined;
+    const fromUsername =
+      typeof o.username === "string" && o.username.trim().length > 0 ? o.username.trim() : undefined;
+    return {
+      email: fromEmail ?? fromUsername ?? "",
+      password: o.password,
+    };
+  },
+  z.object({
+    email: emailSchema,
+    password: z.string().min(1),
+  }),
+);
 
 export const companyCreateSchema = z.object({
   name: z.string().trim().min(1).max(300),

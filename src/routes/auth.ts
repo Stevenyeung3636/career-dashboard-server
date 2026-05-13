@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { deleteCookie, setCookie } from "hono/cookie";
+import type { Context } from "hono";
 import { Hono } from "hono";
+import type { ZodError } from "zod";
 
 import {
   COOKIE_NAME,
@@ -22,6 +24,33 @@ function assertSessionSecret(env: Env) {
   return true;
 }
 
+function invalidJsonResponse(c: Context) {
+  return c.json(
+    {
+      error: "Invalid JSON",
+      hint: 'Set header Content-Type: application/json and body JSON.stringify({ email, password }) — not FormData or URL-encoded.',
+      contentType: c.req.header("content-type") ?? null,
+    },
+    400,
+  );
+}
+
+function bodyFieldNames(raw: unknown): string[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  return Object.keys(raw as Record<string, unknown>);
+}
+
+function validationFailedResponse(c: Context, err: ZodError, raw: unknown) {
+  return c.json(
+    {
+      error: "Validation failed",
+      details: err.flatten(),
+      receivedFieldNames: bodyFieldNames(raw),
+    },
+    400,
+  );
+}
+
 authRoutes.post("/register", async (c) => {
   if (!assertSessionSecret(c.env)) {
     return c.json({ error: "Server misconfiguration: SESSION_SECRET" }, 500);
@@ -31,11 +60,11 @@ authRoutes.post("/register", async (c) => {
   try {
     raw = await c.req.json();
   } catch {
-    return c.json({ error: "Invalid JSON" }, 400);
+    return invalidJsonResponse(c);
   }
   const parsed = registerBodySchema.safeParse(raw);
   if (!parsed.success) {
-    return c.json({ error: "Validation failed", details: parsed.error.flatten() }, 400);
+    return validationFailedResponse(c, parsed.error, raw);
   }
 
   const body = parsed.data;
@@ -74,11 +103,11 @@ authRoutes.post("/login", async (c) => {
   try {
     raw = await c.req.json();
   } catch {
-    return c.json({ error: "Invalid JSON" }, 400);
+    return invalidJsonResponse(c);
   }
   const parsed = loginBodySchema.safeParse(raw);
   if (!parsed.success) {
-    return c.json({ error: "Validation failed", details: parsed.error.flatten() }, 400);
+    return validationFailedResponse(c, parsed.error, raw);
   }
 
   const body = parsed.data;
