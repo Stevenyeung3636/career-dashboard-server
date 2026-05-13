@@ -16,7 +16,7 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-async function assertCompanyOwned(db: Variables["db"], userId: string, companyId: string): Promise<boolean> {
+async function assertCompanyOwned(db: Variables["db"], userId: number, companyId: string): Promise<boolean> {
   const rows = await db
     .select({ id: companies.id })
     .from(companies)

@@ -12,8 +12,10 @@ The previous Node/Express + file-SQLite variant was replaced because Workers can
 | HTTP | [Hono](https://hono.dev/) |
 | Database | Cloudflare **D1** + `drizzle-orm/d1` |
 | Migrations | `migrations/*.sql` via **Wrangler** (`wrangler d1 migrations apply`) |
-| Passwords | **PBKDF2-SHA256** via Web Crypto (Worker-safe; existing bcrypt hashes are **not** accepted) |
+| User rows | **`id`** integer `AUTOINCREMENT`; **`pass`** plaintext (for easy manual SQL)—**not suitable for hostile networks** |
 | Session | JWT in **`career_session`** cookie (same contract as before) |
+
+**Security:** `users.pass` is stored and compared **in plaintext**. That is deliberate for trivial local/demo seeding (`INSERT INTO users (email, pass) …`). Anyone with D1 SQL access—or a DB leak—sees passwords. Prefer **HTTPS-only origins**, lock down who can query D1, and do **not** point this pattern at hostile users without restoring proper password hashing.
 
 ## Prerequisites
 
@@ -82,6 +84,8 @@ npx wrangler d1 migrations apply career-dashboard --remote
 
 **Workers never run migrations on each request.** Apply them in CI or before deploying.
 
+**Migration `0001_user_auto_id_plain_pass.sql` is destructive:** it drops **`job_applications`**, **`companies`**, and **`users`** and recreates them with numeric `users.id`, plaintext **`pass`**, and integer `user_id` FKs. Expect **complete data loss** for those tables when it runs.
+
 After changing [`src/db/schema.ts`](src/db/schema.ts):
 
 ```bash
@@ -130,6 +134,20 @@ Session model is unchanged conceptually:
 
 Use `fetch(url, { credentials: "include" })` from an origin listed in `CORS_ORIGINS`.
 
+### Users table (manual D1)
+
+Registration body still uses **`password`** in JSON; it is persisted in column **`pass`**.
+
+Minimal insert (omit `id`—auto-assign; omit `created_at` if your schema default applies—or set explicitly):
+
+```sql
+INSERT INTO users (email, pass, display_name) VALUES ('you@example.com', 'your-secret', 'You');
+```
+
+`GET /me` JSON returns **`user.id` as a number** (SQLite integer). JWT `sub` carries that numeric id as a string (e.g. `"1"`).
+
+When adding companies/job applications manually, **`user_id`** must match **`users.id`** (integer).
+
 ## REST routes & JSON conventions
 
 Same surface as before: camelCase bodies; statuses `Saved | Applied | Interviewing | Offer | Rejected`.
@@ -161,9 +179,10 @@ curl -sS -b cookies.txt "$API/me"
 
 ## Security notes
 
-- PBKDF2-SHA256 (210k iterations) instead of bcrypt; **re-register** accounts from the Express prototype.
-- Drizzle parameterized SQL only; hashes never exposed in responses.
-- Add **rate limiting at the Cloudflare edge** (or WAF rules) beyond what a single isolate can reliably enforce globally.
+- **`users.pass` is plaintext** by design for low-friction D1 seeding. Treat every environment as compromised if adversaries obtain SQL access or leaked exports.
+- **Session JWT** still depends on **`SESSION_SECRET`**; keep secrets out of Git.
+- Drizzle uses parameterized SQL only; API responses never include `pass`.
+- Add **rate limiting at the Cloudflare edge** (or WAF rules) for production.
 
 ## License
 

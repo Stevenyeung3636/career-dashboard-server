@@ -8,7 +8,6 @@ import {
   createSessionToken,
   sessionCookieOptions,
 } from "../auth/session.js";
-import { hashPassword, verifyPassword } from "../auth/password.js";
 import type { Env } from "../bindings.js";
 import type { Variables } from "../middleware/auth.js";
 import { users } from "../db/schema.js";
@@ -45,12 +44,11 @@ authRoutes.post("/register", async (c) => {
     return c.json({ error: "Email already registered" }, 409);
   }
 
-  const passwordHash = await hashPassword(body.password);
   const inserted = await c.var.db
     .insert(users)
     .values({
       email: body.email,
-      passwordHash,
+      pass: body.password,
       displayName: body.displayName ?? null,
     })
     .returning({
@@ -90,8 +88,7 @@ authRoutes.post("/login", async (c) => {
     return c.json({ error: "Invalid email or password" }, 401);
   }
 
-  const ok = await verifyPassword(body.password, row.passwordHash);
-  if (!ok) {
+  if (body.password !== row.pass) {
     return c.json({ error: "Invalid email or password" }, 401);
   }
 

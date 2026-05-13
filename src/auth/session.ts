@@ -11,12 +11,12 @@ function signingKey(secret: string) {
   return encoder.encode(secret);
 }
 
-export async function createSessionToken(env: Env, userId: string): Promise<string> {
+export async function createSessionToken(env: Env, userId: number): Promise<string> {
   const maxAge = sessionMaxAgeMs(env);
   const exp = new Date(Date.now() + maxAge);
   return new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId)
+    .setSubject(String(userId))
     .setIssuedAt()
     .setExpirationTime(exp)
     .sign(signingKey(env.SESSION_SECRET));

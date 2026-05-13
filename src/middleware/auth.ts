@@ -9,7 +9,7 @@ import type { AppDb } from "../db/db.js";
 import { users } from "../db/schema.js";
 
 export type AuthedUser = {
-  id: string;
+  id: number;
   email: string;
   displayName: string | null;
   createdAt: string;
@@ -31,10 +31,15 @@ export const requireAuth = createMiddleware<{ Bindings: Env; Variables: Variable
     return c.json({ error: "Unauthorized" }, 401);
   }
 
-  let userId: string;
+  let sub: string;
   try {
-    userId = await verifySessionToken(c.env, token);
+    sub = await verifySessionToken(c.env, token);
   } catch {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+
+  const userId = Number(sub);
+  if (!Number.isInteger(userId) || userId < 1) {
     return c.json({ error: "Unauthorized" }, 401);
   }
 

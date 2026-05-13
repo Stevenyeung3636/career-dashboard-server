@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const applicationStatuses = [
   "Saved",
@@ -10,12 +10,19 @@ export const applicationStatuses = [
 ] as const;
 export type ApplicationStatus = (typeof applicationStatuses)[number];
 
+/**
+ * Manual D1 inserts (examples):
+ *
+ * INSERT INTO users (email, pass) VALUES ('you@example.com', 'secret');
+ *
+ * Omit `id`: AUTOINCREMENT. Column `pass` stores the login password verbatim (plaintext).
+ *
+ * ⚠️ `pass` must not be deployed for real users on the public Internet.
+ */
 export const users = sqliteTable("users", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
+  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  pass: text("pass").notNull(),
   displayName: text("display_name"),
   createdAt: text("created_at")
     .notNull()
@@ -28,7 +35,7 @@ export const companies = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    userId: text("user_id")
+    userId: integer("user_id", { mode: "number" })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
@@ -51,7 +58,7 @@ export const jobApplications = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    userId: text("user_id")
+    userId: integer("user_id", { mode: "number" })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     companyId: text("company_id").references(() => companies.id, {
