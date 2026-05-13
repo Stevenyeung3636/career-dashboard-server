@@ -1,0 +1,95 @@
+### Career dashboard API examples (VS Code REST Client / similar)
+@baseUrl = http://127.0.0.1:8787
+@email = you@example.com
+@password = changeme-8chars-min
+
+### Health
+GET {{baseUrl}}/health
+
+### Register (sets career_session cookie in clients that persist cookies)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "displayName": "Your Name"
+}
+
+### Login (also sets cookie)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Current user (paste token from Set-Cookie or browser devtools)
+GET {{baseUrl}}/me
+Cookie: career_session=PASTE_TOKEN_HERE
+
+### Create company
+POST {{baseUrl}}/companies
+Content-Type: application/json
+Cookie: career_session=PASTE_TOKEN_HERE
+
+{
+  "name": "Example Corp",
+  "careersUrl": "https://example.com/careers"
+}
+
+### List companies
+GET {{baseUrl}}/companies
+Cookie: career_session=PASTE_TOKEN_HERE
+
+### Patch company (replace UUID)
+PATCH {{baseUrl}}/companies/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+Cookie: career_session=PASTE_TOKEN_HERE
+
+{
+  "name": "Example Corp (updated)",
+  "careersUrl": "https://example.com/jobs"
+}
+
+### Create application linked to saved company card
+POST {{baseUrl}}/job-applications
+Content-Type: application/json
+Cookie: career_session=PASTE_TOKEN_HERE
+
+{
+  "companyId": "00000000-0000-0000-0000-000000000000",
+  "jobTitle": "Senior Software Engineer",
+  "status": "Saved",
+  "dateAdded": "2026-05-13"
+}
+
+### Create application with free-text company name
+POST {{baseUrl}}/job-applications
+Content-Type: application/json
+Cookie: career_session=PASTE_TOKEN_HERE
+
+{
+  "companyName": "Stealth Startup",
+  "jobTitle": "Backend Engineer",
+  "status": "Applied",
+  "dateAdded": "2026-05-13"
+}
+
+### List applications, optional status filter
+GET {{baseUrl}}/job-applications?status=Applied
+Cookie: career_session=PASTE_TOKEN_HERE
+
+### Patch application (replace UUID)
+PATCH {{baseUrl}}/job-applications/00000000-0000-4000-8000-000000000001
+Content-Type: application/json
+Cookie: career_session=PASTE_TOKEN_HERE
+
+{
+  "status": "Interviewing"
+}
+
+### Logout
+POST {{baseUrl}}/auth/logout
+Cookie: career_session=PASTE_TOKEN_HERE

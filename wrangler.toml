@@ -1,0 +1,18 @@
+# Replace database_id after: npx wrangler d1 create career-dashboard
+name = "career-dashboard-server"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+
+[vars]
+ENVIRONMENT = "development"
+CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+SESSION_MAX_AGE_MS = "604800000"
+
+# Optional: "true" | "false". When unset, Secure cookies follow ENVIRONMENT (true when production).
+# COOKIE_SECURE = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "career-dashboard"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"

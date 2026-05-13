@@ -1,0 +1,85 @@
+import { z } from "zod";
+
+import { applicationStatuses } from "../db/schema.js";
+
+const emailSchema = z.string().trim().toLowerCase().email();
+const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
+
+const optionalUrl = z
+  .union([z.literal(""), z.string().url(), z.null()])
+  .optional()
+  .transform((v) => {
+    if (v === undefined || v === "") return undefined;
+    if (v === null) return null;
+    return v;
+  });
+
+export const registerBodySchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  displayName: z.string().trim().min(1).max(200).optional(),
+});
+
+export const loginBodySchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1),
+});
+
+export const companyCreateSchema = z.object({
+  name: z.string().trim().min(1).max(300),
+  careersUrl: optionalUrl,
+});
+
+export const companyPatchSchema = z
+  .object({
+    name: z.string().trim().min(1).max(300).optional(),
+    careersUrl: optionalUrl,
+  })
+  .refine((o) => o.name !== undefined || o.careersUrl !== undefined, {
+    message: "At least one field is required",
+  });
+
+const jobStatusSchema = z.enum(applicationStatuses);
+
+export const jobApplicationCreateSchema = z.object({
+  companyId: z.string().uuid().nullable().optional(),
+  companyName: z.string().trim().min(1).max(300).nullable().optional(),
+  jobTitle: z.string().trim().min(1).max(500),
+  status: jobStatusSchema,
+  dateAdded: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dateAdded must be YYYY-MM-DD"),
+});
+
+export const jobApplicationPatchSchema = z
+  .object({
+    companyId: z.string().uuid().nullable().optional(),
+    companyName: z.string().trim().min(1).max(300).nullable().optional(),
+    jobTitle: z.string().trim().min(1).max(500).optional(),
+    status: jobStatusSchema.optional(),
+    dateAdded: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "dateAdded must be YYYY-MM-DD")
+      .optional(),
+  })
+  .refine((o) => Object.keys(o).length > 0, { message: "At least one field is required" });
+
+export const jobApplicationsQuerySchema = z.object({
+  status: jobStatusSchema.optional(),
+});
+
+export function jobInvariant(
+  row: {
+    companyId: string | null;
+    companyName: string | null;
+  },
+  message = "Either companyId or companyName must be set",
+): void {
+  if (row.companyId) return;
+  if (row.companyName && row.companyName.trim().length > 0) return;
+  throw new z.ZodError([
+    {
+      code: z.ZodIssueCode.custom,
+      path: [],
+      message,
+    },
+  ]);
+}
