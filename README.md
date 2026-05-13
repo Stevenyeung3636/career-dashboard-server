@@ -24,13 +24,35 @@ The previous Node/Express + file-SQLite variant was replaced because Workers can
 
 ### 1. D1 database
 
-Create a remote D1 database and copy **`database_id`** into `wrangler.toml` (`[[d1_databases]]`):
+Create a remote D1 database (run **only this line**, nothing after it):
 
 ```bash
 npx wrangler d1 create career-dashboard
 ```
 
+If `create` fails because the name is taken, list existing DBs and reuse the UUID from the listing:
+
+```bash
+npx wrangler d1 list
+```
+
+Get the **`database_id`** (UUID). **Do not paste** instructional text onto the same line as the command (Wrangler treats it as unknown arguments):
+
+```bash
+npx wrangler d1 info career-dashboard
+```
+
+Optional JSON (easier to copy the id):
+
+```bash
+npx wrangler d1 info career-dashboard --json
+```
+
+Put that **`database_id`** into `wrangler.toml` (`[[d1_databases]]`).
+
 The local dev server still works without a valid remote ID for `--local`, but **`database_id` must be real before production deploy.**
+
+**Why “Unknown arguments” errors happen:** Commands were copied with words after the DB name without a shell comment. For example, `npx wrangler d1 create career-dashboard only if …` passes `only`, `if`, … to Wrangler. Lines like `wrangler … # note here` sometimes break paste as well—in doubt, **type the command manually** or copy **only** the single line inside the fenced block above.
 
 ### 2. Secrets & local vars
 
@@ -88,6 +110,16 @@ npm run deploy
 ```
 
 Ensure `SESSION_SECRET`, `ENVIRONMENT`, and `CORS_ORIGINS` suit production (often via `[vars]` overrides / dashboard or `[env.NAME]` sections in `wrangler.toml`).
+
+### GitHub / Cloudflare Builds: `code: 10181` (D1 not found)
+
+If CI runs `npx wrangler deploy` and you see **“D1 binding 'DB' references database '00000000-…' which was not found”** (HTTP **10181**), the `database_id` in `wrangler.toml` is still a **placeholder** or points at a database in another account.
+
+1. From the same Cloudflare account as CI: **`npx wrangler d1 list`**. Create the DB only if missing: **`npx wrangler d1 create career-dashboard`** (that line only — see “Configure → D1” for paste pitfalls).
+2. **`npx wrangler d1 info career-dashboard`** or **`… --json`** — copy **`database_id`** into `wrangler.toml` → `database_id`, commit, and push.
+3. **`npx wrangler d1 migrations apply career-dashboard --remote`** at least once for that database.
+
+The placeholder UUID is only meaningful for some local-only flows; **remote deploy always needs a real id** that exists in your account.
 
 ## Authentication
 

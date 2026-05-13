@@ -95,9 +95,9 @@ npm run dev                       # default Wrangler dev URL often http://127.0.
 1. **Not Node/Express** — no `app.listen`, no file-based SQLite path; use D1 and Wrangler.
 2. **Password hashes** — **PBKDF2** format in `src/auth/password.ts`. Do not expect **bcrypt** compatibility with older prototypes.
 3. **Migrations** — must be applied via Wrangler; failing to migrate local/remote D1 causes missing-table errors.
-4. **`database_id` in `wrangler.toml`** — replace with output of `wrangler d1 create` for real Cloudflare usage; placeholder may be fine for local-only experiments.
+4. **`database_id` in `wrangler.toml`** — must be your real D1 UUID (`npx wrangler d1 info career-dashboard`). The repo placeholder causes Cloudflare / GitHub Builds to fail with **API `code: 10181`** until you commit the correct id and run `wrangler d1 migrations apply … --remote`.
 5. **Rate limiting** — not implemented as a global distributed limiter in app code; rely on Cloudflare dashboard / WAF if needed.
-6. **Longer docs** — see **`README.md`** for deploy, D1 setup, and curl/HTTP examples (`examples/http/api.http`).
+6. **Longer docs** — see **`README.md`** for deploy, D1 setup, Git build error 10181, and curl/HTTP examples (`examples/http/api.http`).
 
 ## File map (where to look)
 

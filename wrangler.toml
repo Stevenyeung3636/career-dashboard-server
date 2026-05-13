@@ -1,4 +1,4 @@
-# Replace database_id after: npx wrangler d1 create career-dashboard
+# Cloudflare Worker + D1 — see README for Git deploy troubleshooting.
 name = "career-dashboard-server"
 main = "src/index.ts"
 compatibility_date = "2025-05-01"
@@ -11,8 +11,12 @@ SESSION_MAX_AGE_MS = "604800000"
 # Optional: "true" | "false". When unset, Secure cookies follow ENVIRONMENT (true when production).
 # COOKIE_SECURE = "false"
 
+# D1 binding (required for `wrangler deploy` / Cloudflare Builds from GitHub).
+# Error 10181: `database_id` is not a database in your account. Replace the UUID below with the
+# output of `npx wrangler d1 info career-dashboard`, commit, push. Then apply migrations remotely:
+# `npx wrangler d1 migrations apply career-dashboard --remote`.
 [[d1_databases]]
-binding = "DB"
+binding = "career_dashboard"
 database_name = "career-dashboard"
-database_id = "00000000-0000-0000-0000-000000000001"
+database_id = "f65587fc-b51f-4e60-a974-9952bf697ea4"
 migrations_dir = "migrations"
