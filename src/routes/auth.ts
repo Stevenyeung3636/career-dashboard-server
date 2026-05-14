@@ -91,7 +91,7 @@ authRoutes.post("/register", async (c) => {
   const token = await createSessionToken(c.env, user.id);
   setCookie(c, COOKIE_NAME, token, sessionCookieOptions(c.env));
 
-  return c.json({ user }, 201);
+  return c.json({ user, token }, 201);
 });
 
 authRoutes.post("/login", async (c) => {
@@ -125,6 +125,7 @@ authRoutes.post("/login", async (c) => {
   setCookie(c, COOKIE_NAME, token, sessionCookieOptions(c.env));
 
   return c.json({
+    token,
     user: {
       id: row.id,
       email: row.email,

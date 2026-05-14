@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 
@@ -25,8 +26,18 @@ export const injectDb = createMiddleware<{ Bindings: Env; Variables: Variables }
   await next();
 });
 
+/** Cookie (same-site / non-blocked) or `Authorization: Bearer` when third-party cookies are blocked (e.g. Chrome). */
+function sessionTokenFromRequest(c: Context): string | undefined {
+  const auth = c.req.header("Authorization");
+  if (auth?.startsWith("Bearer ")) {
+    const t = auth.slice("Bearer ".length).trim();
+    if (t) return t;
+  }
+  return getCookie(c, COOKIE_NAME);
+}
+
 export const requireAuth = createMiddleware<{ Bindings: Env; Variables: Variables }>(async (c, next) => {
-  const token = getCookie(c, COOKIE_NAME);
+  const token = sessionTokenFromRequest(c);
   if (!token) {
     return c.json({ error: "Unauthorized" }, 401);
   }

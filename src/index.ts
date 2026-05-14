@@ -21,6 +21,7 @@ app.use(
       return allowed.includes(origin) ? origin : undefined;
     },
     credentials: true,
+    allowHeaders: ["Content-Type", "Authorization"],
   }),
 );
 
