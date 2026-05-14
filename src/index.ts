@@ -2,7 +2,6 @@ import { cors } from "hono/cors";
 import { Hono } from "hono";
 
 import type { Env } from "./bindings.js";
-import { parseCorsOrigins } from "./bindings.js";
 import { injectDb, requireAuth, type Variables } from "./middleware/auth.js";
 import { authRoutes } from "./routes/auth.js";
 import { companiesRoutes } from "./routes/companies.js";
@@ -15,11 +14,8 @@ app.use("*", injectDb);
 app.use(
   "*",
   cors({
-    origin: (origin, c) => {
-      const allowed = parseCorsOrigins(c.env);
-      if (!origin) return allowed[0];
-      return allowed.includes(origin) ? origin : undefined;
-    },
+    // Reflect caller origin to effectively allow all browser origins.
+    origin: (origin) => origin ?? "*",
     credentials: true,
     allowHeaders: ["Content-Type", "Authorization"],
   }),
