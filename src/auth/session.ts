@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 
 import type { Env } from "../bindings.js";
-import { cookieSecure, sessionMaxAgeMs } from "../bindings.js";
+import { cookieSecure, sessionMaxAgeMs, sessionSameSite } from "../bindings.js";
 
 export const COOKIE_NAME = "career_session";
 
@@ -28,11 +28,18 @@ export async function verifySessionToken(env: Env, token: string): Promise<strin
   return payload.sub;
 }
 
+function sameSiteForHono(env: Env): "Lax" | "None" | "Strict" {
+  const s = sessionSameSite(env);
+  if (s === "none") return "None";
+  if (s === "strict") return "Strict";
+  return "Lax";
+}
+
 export function sessionCookieOptions(env: Env) {
   return {
     httpOnly: true,
     secure: cookieSecure(env),
-    sameSite: "Lax" as const,
+    sameSite: sameSiteForHono(env),
     maxAge: Math.floor(sessionMaxAgeMs(env) / 1000),
     path: "/" as const,
   };
@@ -42,7 +49,7 @@ export function clearSessionCookieOptions(env: Env) {
   return {
     httpOnly: true,
     secure: cookieSecure(env),
-    sameSite: "Lax" as const,
+    sameSite: sameSiteForHono(env),
     maxAge: 0,
     path: "/" as const,
   };
