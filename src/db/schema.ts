@@ -67,6 +67,10 @@ export const jobApplications = sqliteTable(
     companyName: text("company_name"),
     jobTitle: text("job_title").notNull(),
     status: text("status").notNull(),
+    applicationUrl: text("application_url"),
+    interviewDate: text("interview_date"),
+    interviewLocation: text("interview_location"),
+    interviewNotes: text("interview_notes"),
     dateAdded: text("date_added").notNull(),
     createdAt: text("created_at")
       .notNull()

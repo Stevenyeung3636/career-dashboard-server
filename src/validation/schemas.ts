@@ -56,11 +56,25 @@ export const companyPatchSchema = z
 
 const jobStatusSchema = z.enum(applicationStatuses);
 
+/** YYYY-MM-DD or YYYY-MM-DDTHH:mm (optional :ss) */
+const interviewDateSchema = z
+  .string()
+  .regex(
+    /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?$/,
+    "interviewDate must be YYYY-MM-DD or YYYY-MM-DDTHH:mm",
+  )
+  .nullable()
+  .optional();
+
 export const jobApplicationCreateSchema = z.object({
   companyId: z.string().uuid().nullable().optional(),
   companyName: z.string().trim().min(1).max(300).nullable().optional(),
   jobTitle: z.string().trim().min(1).max(500),
   status: jobStatusSchema,
+  applicationUrl: optionalUrl,
+  interviewDate: interviewDateSchema,
+  interviewLocation: z.string().trim().min(1).max(300).nullable().optional(),
+  interviewNotes: z.string().trim().min(1).max(300).nullable().optional(),
   dateAdded: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dateAdded must be YYYY-MM-DD"),
 });
 
@@ -70,6 +84,10 @@ export const jobApplicationPatchSchema = z
     companyName: z.string().trim().min(1).max(300).nullable().optional(),
     jobTitle: z.string().trim().min(1).max(500).optional(),
     status: jobStatusSchema.optional(),
+    applicationUrl: optionalUrl.optional(),
+    interviewDate: interviewDateSchema,
+    interviewLocation: z.string().trim().min(1).max(300).nullable().optional(),
+    interviewNotes: z.string().trim().min(1).max(300).nullable().optional(),
     dateAdded: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "dateAdded must be YYYY-MM-DD")
