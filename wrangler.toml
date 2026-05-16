@@ -1,5 +1,5 @@
 # Cloudflare Worker + D1 — see README for Git deploy troubleshooting.
-name = "career-dashboard-api-v2"
+name = "career-dashboard-server"
 main = "src/index.ts"
 compatibility_date = "2025-05-01"
 
